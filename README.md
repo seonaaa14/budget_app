@@ -1,125 +1,295 @@
-# 대학생용 용돈 기입장 (budget_app)
+# 💰 MY POCKET 용돈 기입장
 
-Python 3.10 이상, 표준 라이브러리만 사용합니다. 설치할 것은 없습니다.
+대학생이 터미널에서 쓰는 용돈 기입장입니다.
+**Python 3.10 이상**만 있으면 되고, 따로 설치할 것은 없습니다.
 
-## 실행 방법
+## 🧭 목차
 
-`budget_app` 폴더가 보이는 위치(이 README가 있는 폴더)에서 실행합니다.
+- [시작하기](#-시작하기)
+- [메뉴 사용법](#-메뉴-사용법)
+- [명령어 모음](#-명령어-모음)
+- [저장 파일](#-저장-파일)
+- [CSV 가져오기와 내보내기](#-csv-가져오기와-내보내기)
+- [프로그램 구조](#-프로그램-구조)
+- [타입 힌트](#-타입-힌트)
+- [JSONL과 CSV 비교](#-jsonl과-csv-비교)
+- [10만 건이 쌓이면](#-10만-건이-쌓이면)
+- [백업과 복구](#-백업과-복구)
+- [테스트](#-테스트)
+
+---
+
+## 🚀 시작하기
+
+이 README가 있는 폴더에서 터미널을 열고 실행합니다.
 
 ```bash
-python -m budget_app          # 메뉴 화면
-python -m budget_app -help
-python -m budget_app add
-python -m budget_app <command> -help
+python3 -m budget_app          # 메뉴 화면
+python3 -m budget_app -help    # 도움말
 ```
 
-메뉴에서는 번호나 메뉴 이름으로 고르고, 입력 도중 `취소`(또는 `q`)를 입력하면 그만둡니다.
-거래 내역 아래의 총 잔액은 화면에 보이는 건수와 관계없이 전체 거래 기준입니다.
-카테고리는 번호와 이름 모두, 거래 번호는 `TX-000003`과 `3` 모두 입력할 수 있습니다.
-화면에는 수입/지출로 표시하고, 저장 파일과 CSV에는 `income`/`expense`로 저장합니다.
+> Windows에서는 `python3` 대신 `python` 또는 `py`를 입력합니다.
 
-Windows에서는 `python` 대신 `py`, macOS/Linux에서는 `python3`를 써야 할 수 있습니다.
+---
 
-옵션은 `--limit`(리눅스 긴 옵션)과 `-limit` 두 표기를 모두 받습니다.
+## 📋 메뉴 사용법
 
-## 주요 명령 예시
-
-```bash
-python -m budget_app add                                   # 대화형 입력 (날짜에서 엔터=오늘)
-python -m budget_app list --limit 10
-python -m budget_app search --from 2024-01-01 --to 2024-01-31 --category 식비 --type expense
-python -m budget_app search -q 점심 --tag meal
-python -m budget_app summary --month 2024-01 --top 3
-python -m budget_app budget set --month 2024-01 --amount 500000
-python -m budget_app budget show
-python -m budget_app category add 간식                      # 이름 생략 시 대화형
-python -m budget_app category list
-python -m budget_app category remove 간식 --replace 식비      # 사용 중이면 --replace 필수
-python -m budget_app update --id TX-000001 --amount 12000 --memo "저녁"
-python -m budget_app delete --id TX-000001
-python -m budget_app import --from sample_import.csv
-python -m budget_app export --out export.csv --month 2024-01
-python -m budget_app export --out export.csv --from 2024-01-01 --to 2024-03-31 --excel
-python -m budget_app backup
-python -m budget_app recurring add                          # 월급/월세 규칙 등록
-python -m budget_app recurring list
-python -m budget_app recurring apply --month 2024-02        # 그 달의 거래 생성
-python -m budget_app recurring remove --id RC-001
-python -m budget_app --data-dir ./mydata list               # 저장 폴더 변경
-```
-
-**`update` 명령은 옵션 방식(안 A)으로 고정**합니다. 지정한 항목만 바뀝니다.
-메뉴의 '거래 수정'은 같은 수정 기능을 질문 형태로 감싼 편의 화면입니다.
-
-## 저장 파일 위치와 형식
-
-기본 위치는 실행한 폴더의 `./data` 이며 `--data-dir`로 바꿀 수 있습니다.
-형식은 UTF-8 JSONL(한 줄에 객체 하나)입니다. 파일이 없으면 자동 생성합니다.
-
-| 파일 | 내용 | 예 |
+| 번호 | 메뉴 | 하는 일 |
 | --- | --- | --- |
-| transactions.jsonl | 거래 | `{"id":"TX-000001","type":"expense","date":"2024-01-15","amount":15000,"category":"식비","memo":"점심","tags":["meal"],"recurring_key":""}` |
-| categories.jsonl | 카테고리 | `{"name":"식비"}` |
-| budgets.jsonl | 월 예산 | `{"month":"2024-01","amount":500000}` |
-| recurring.jsonl | 반복 규칙 | `{"id":"RC-001","type":"expense","day":25,...}` |
-| meta.json | 마지막 발급 번호 | `{"last_tx":1,"last_rule":0}` |
-| app.log | 실행 로그, 실행 시간 | |
-| backups/ | 백업 zip | |
+| 1 | 거래 추가 | 수입이나 지출 기록 |
+| 2 | 거래 내역 보기 | 최신순 목록과 총 잔액 |
+| 3 | 거래 수정 | 잘못 적은 내용 고치기 |
+| 4 | 거래 삭제 | 기록 지우기 |
+| 5 | 이번 달 결산 | 수입, 지출, 예산 사용률 |
+| 6 | 이번 달 예산 설정 | 한 달 예산 정하기 |
+| 7 | 카테고리 관리 | 목록, 추가, 삭제 |
+| 8 | 데이터 백업 | 저장 파일을 압축해 보관 |
+| 9 | 거래 검색 | 기간, 카테고리, 메모 등으로 찾기 |
+| 10 | 파일 가져오기/내보내기 | CSV 파일 주고받기 |
+| 11 | 반복 내역 | 월급, 월세 자동 입력 |
+| 0 | 종료 | |
 
-카테고리 파일이 비어 있으면 기본 카테고리를 자동 생성합니다(안 A):
+- 번호와 메뉴 이름 모두 입력할 수 있습니다.
+- 카테고리도 번호(`1`)와 이름(`식비`) 모두 됩니다.
+- 거래 번호는 `TX-000003` 대신 `3`만 입력해도 됩니다.
+- 입력 중에 `취소` 또는 `q`를 입력하면 그만둡니다.
+- 거래 내역의 총 잔액은 화면에 보이는 건수와 상관없이 **전체 거래** 기준입니다.
+
+---
+
+## 📦 명령어 모음
+
+메뉴 없이 명령어로 바로 실행할 수도 있습니다. 앞에 `python3 -m budget_app`을 붙입니다.
+
+| 하는 일 | 명령어 |
+| --- | --- |
+| 추가 (질문에 답하기) | `add` |
+| 최신 목록 | `list --limit 10` |
+| 기간, 분류로 검색 | `search --from 2024-01-01 --to 2024-01-31 --category 식비 --type expense` |
+| 메모, 태그로 검색 | `search -q 점심 --tag meal` |
+| 월별 결산 | `summary --month 2024-01 --top 3` |
+| 예산 설정 | `budget set --month 2024-01 --amount 500000` |
+| 예산 조회 | `budget show` |
+| 카테고리 추가/목록 | `category add 간식` / `category list` |
+| 카테고리 삭제 | `category remove 간식 --replace 식비` |
+| 수정 | `update --id 1 --amount 12000 --memo "저녁"` |
+| 삭제 | `delete --id 1` |
+| 가져오기 | `import --from sample_import.csv` |
+| 내보내기 | `export --out export.csv --month 2024-01` |
+| 백업 | `backup` |
+| 반복 규칙 | `recurring add` / `recurring list` / `recurring remove --id 1` |
+| 반복 거래 만들기 | `recurring apply --month 2024-02` |
+
+- 옵션은 `--limit`과 `-limit` 두 가지로 모두 쓸 수 있습니다.
+- 저장 폴더를 바꾸려면 `--data-dir ./mydata`를 붙입니다.
+- `update` 명령은 **옵션 방식**으로 정했습니다. 적은 항목만 바뀝니다. 메뉴의 '거래 수정'은 같은 기능을 질문 형태로 만든 편의 화면입니다.
+
+---
+
+## 💾 저장 파일
+
+기본 위치는 실행한 폴더의 `data` 폴더이며, 파일이 없으면 자동으로 만듭니다.
+형식은 **JSONL**(한 줄에 데이터 하나, UTF-8)입니다.
+
+| 파일 | 담는 내용 | 예 |
+| --- | --- | --- |
+| `transactions.jsonl` | 거래 | `{"id":"TX-000001","type":"expense","date":"2024-01-15","amount":15000,"category":"식비","memo":"점심","tags":["meal"],"recurring_key":""}` |
+| `categories.jsonl` | 카테고리 | `{"name":"식비"}` |
+| `budgets.jsonl` | 월 예산 | `{"month":"2024-01","amount":500000}` |
+| `recurring.jsonl` | 반복 규칙 | `{"id":"RC-001","type":"expense","day":25,"amount":400000,"category":"월세","start_month":"2024-01","memo":"","tags":[]}` |
+| `meta.json` | 마지막으로 쓴 번호 | `{"last_tx":1,"last_rule":0}` |
+| `app.log` | 실행 기록과 걸린 시간 | |
+| `backups/` | 백업 압축 파일 | |
+
+카테고리 파일이 비어 있으면 기본 카테고리를 만듭니다.
 식비, 카페, 교통, 월세, 통신, 교재, 문화, 쇼핑, 용돈, 알바, 장학금, 기타
 
-## import / export CSV 스키마
+화면에는 `수입/지출`로 보이지만 파일에는 `income/expense`로 저장합니다.
 
-UTF-8, 헤더 포함.
+---
 
-| column | required | 설명 |
+## 📄 CSV 가져오기와 내보내기
+
+첫 줄에 열 이름(헤더)이 있는 UTF-8 파일을 사용합니다.
+
+| 열 이름 | 필수 | 설명 |
 | --- | --- | --- |
-| date | Y | YYYY-MM-DD |
-| type | Y | income / expense |
-| category | Y | 등록된 카테고리 |
-| amount | Y | 양수 정수 |
-| memo | N | 문자열 |
-| tags | N | 쉼표(,) 구분 문자열 |
+| `date` | Y | YYYY-MM-DD |
+| `type` | Y | income / expense |
+| `category` | Y | 등록된 카테고리 |
+| `amount` | Y | 양수 정수 |
+| `memo` | N | 문자열 |
+| `tags` | N | 쉼표(,)로 구분한 문자열 |
 
-- 잘못된 행은 줄 번호와 이유를 출력하고 건너뜁니다(최대 10건 표시).
-- 없는 카테고리까지 등록하려면 `--add-categories`를 붙입니다.
-- 같은 파일을 두 번 가져오면 거래가 중복 등록됩니다.
-- `export --month`와 `--from/--to`를 함께 쓰면 모두 만족하는 거래만 저장합니다.
-- `--excel`은 엑셀에서 한글이 깨지지 않도록 UTF-8 BOM을 붙입니다.
+- 잘못된 줄은 이유를 보여주고 건너뜁니다(최대 10건 표시).
+- 없는 카테고리도 함께 등록하려면 `--add-categories`를 붙입니다.
+- 같은 파일을 두 번 가져오면 거래가 두 번 등록됩니다.
+- 내보낼 때는 `--month` 또는 `--from/--to`가 꼭 필요합니다. 함께 쓰면 모두 만족하는 거래만 저장합니다.
+- 엑셀에서 한글이 깨지면 `--excel`을 붙입니다.
 
-## 구조
+---
 
-| 모듈 | 책임 |
+## 🧱 프로그램 구조
+
+### 역할 나누기: App, Service, Repository
+
+식당에 비유하면 **App은 개점 준비**, **Service는 주방**, **Repository는 창고**입니다.
+
+| 구분 | 맡은 일 | 하지 않는 일 | 코드 위치 |
+| --- | --- | --- | --- |
+| **App** | 필요한 객체를 만들어 서로 연결 | 계산, 파일 읽기/쓰기 | `cli.py`의 `App` |
+| **Service** | 규칙 판단 (카테고리 확인, 결산 계산, 반복 거래 생성) | `input()`, `print()` | `services.py` |
+| **Repository** | JSONL 파일을 한 줄씩 읽고 안전하게 저장 | 규칙 판단 | `storage.py`의 `JsonlRepository` |
+
+`Storage`는 파일별 Repository를 하나로 묶은 클래스입니다.
+CSV 파일과 백업 압축 파일은 `CsvService`와 `BackupService`가 직접 다룹니다.
+
+### 거래 한 건이 저장되는 순서
+
+```text
+화면 입력 (cli.py, ui.py)
+   ↓
+TransactionService.add()     카테고리 확인, 번호 부여
+   ↓
+JsonlRepository.append()     파일 끝에 한 줄 추가
+```
+
+### 파일별 역할
+
+| 파일 | 역할 |
 | --- | --- |
-| cli.py | 명령 해석, 결과 출력 |
-| menu.py | 첫 화면 메뉴 |
-| ui.py | 화면 입력 도우미 |
-| services.py | 업무 규칙(검증 연계, 요약, 반복, CSV, 백업) |
-| storage.py | JSONL 읽기(제너레이터)/쓰기(원자적 교체) |
-| models.py | dataclass 데이터 구조 |
-| validators.py | 입력 검증 |
-| formatters.py | 표 정렬 |
-| decorators.py | 예외 처리, 실행 로그, 시간 측정 |
-| errors.py | 사용자 정의 예외 |
+| `menu.py` | 첫 화면 메뉴 |
+| `ui.py` | 질문하고 입력받기 |
+| `cli.py` | 명령어 해석, 결과 출력, App |
+| `services.py` | 업무 규칙 |
+| `storage.py` | 파일 저장소 |
+| `models.py` | 거래, 예산 같은 데이터의 모양 |
+| `validators.py` | 입력값 검사 |
+| `formatters.py` | 표 모양 정리 |
+| `decorators.py` | 오류 처리, 실행 기록, 시간 측정 |
+| `errors.py` | 프로그램 전용 오류 종류 |
 
-## 설계 결정과 한계
+### 알아두면 좋은 말
 
-- **스트리밍**: 파일은 한 줄씩 읽습니다. `list`는 `heapq.nlargest`로 N건만 메모리에 둡니다.
-  `search`를 `--limit` 없이 실행하면 최신순 정렬을 위해 *조건에 맞는 결과*는 모두 메모리에 모읍니다.
-- **안전성**: 수정/삭제/가져오기는 임시 파일에 쓴 뒤 `os.replace`로 교체합니다.
-  `add`는 파일 끝에 한 줄을 덧붙입니다.
-- 두 터미널에서 동시에 저장하는 상황(파일 잠금)은 지원하지 않습니다.
-- 반복 내역은 `apply`를 실행해야 생성되며, 같은 규칙은 한 달에 한 번만 생성됩니다.
-  생성된 거래를 삭제한 뒤 다시 `apply`하면 다시 생깁니다. CSV로 옮기면 이 연결 정보는 빠집니다.
+| 용어 | 쉬운 뜻 |
+| --- | --- |
+| 제너레이터 | 데이터를 한꺼번에 가져오지 않고 하나씩 건네주는 함수 |
+| 데코레이터 | 함수 앞뒤에 공통 기능을 덧씌우는 방법 |
+| 원자적 교체 | 새 파일을 다 만든 뒤 한 번에 바꿔치기. 도중에 실패해도 원본이 남음 |
 
-## 백업 복구
+---
 
-`backups/backup_날짜_시간.zip`의 압축을 데이터 폴더에 풀어 덮어씁니다.
-복구 전에 현재 상태를 `backup`으로 한 번 더 저장해 두세요.
+## 🔤 타입 힌트
 
-## 테스트
+타입 힌트는 **함수가 무엇을 받고 무엇을 돌려주는지 적어 두는 표시**입니다.
+
+### 적용 예
+
+```python
+# services.py: 예산이 없을 수도 있다
+def get(self, month: str) -> int | None: ...
+
+# services.py: 하나씩 건네준다
+def filtered(self, criteria: Criteria) -> Iterator[Transaction]: ...
+
+# services.py: 최신순 결과를 목록으로 모아서 준다
+def latest(self, criteria: Criteria, limit: int | None) -> list[Transaction]: ...
+
+# models.py: 데이터에 어떤 값이 들어가는지 보인다 (일부)
+@dataclass(frozen=True)
+class Transaction:
+    id: str
+    amount: int
+    tags: list[str] = field(default_factory=list)
+```
+
+### 좋은 점
+
+| 좋은 점 | 예 |
+| --- | --- |
+| 코드를 안 열어도 사용법을 알 수 있음 | `month: str`이므로 `"2024-01"` 같은 문자열을 전달 |
+| 빠뜨리기 쉬운 경우를 알려줌 | `int \| None`을 보고 예산이 없는 경우를 처리 |
+| 실수를 실행 전에 찾을 수 있음 | VS Code(Pylance)나 mypy가 타입 불일치를 표시 |
+| 자동 완성이 정확해짐 | `tx.`을 입력하면 `amount`, `date` 등을 제안 |
+
+> ⚠ 타입 힌트는 실행할 때 검사하지 않습니다. 사용자가 입력한 값은 `validators.py`에서 따로 검사합니다.
+> VS Code에서 타입 오류 표시를 보려면 설정의 `Type Checking Mode`를 `basic`으로 바꿉니다.
+
+---
+
+## 🆚 JSONL과 CSV 비교
+
+```text
+JSONL  {"date":"2024-01-15","amount":15000,"tags":["meal","학교"]}
+CSV    2024-01-15,15000,"meal,학교"
+```
+
+| 비교 항목 | JSONL | CSV |
+| --- | --- | --- |
+| 숫자와 문자 구분 | 구분해서 저장 | 모두 문자로 읽혀 변환 필요 |
+| 태그 같은 목록 | 그대로 저장 | 한 칸에 합쳤다가 다시 나눠야 함 |
+| 항목 추가 | 이전 데이터에 기본값을 주기 쉬움 | 헤더와 열을 함께 관리해야 함 |
+| 파일 크기 | 항목 이름이 줄마다 반복돼 큼 | 작음 |
+| 엑셀에서 열기 | 불편 | 편함 |
+| 직접 읽기 | 항목 이름이 있어 뜻이 분명 | 표 형태라 한눈에 보기 좋음 |
+| 한 줄씩 읽기 | 가능 | 가능 |
+
+### 선택: 저장은 JSONL, 주고받기는 CSV
+
+1. 거래에는 태그처럼 **여러 값을 담는 항목**이 있습니다.
+2. 반복 거래용 `recurring_key`처럼 **항목이 늘어나도** 예전 데이터를 읽기 쉽습니다.
+3. 엑셀이 필요할 때는 `export`로 CSV를 만들면 됩니다.
+
+---
+
+## 🐢 10만 건이 쌓이면
+
+### 측정 결과
+
+거래 10만 건(약 16MB)을 만들어 Linux 2코어 환경에서 한 번씩 잰 값입니다. 컴퓨터마다 다릅니다.
+
+| 작업 | 걸린 시간 | 최대 메모리 |
+| --- | --- | --- |
+| 목록 보기 `list` | 약 1.1초 | 1MB 미만 |
+| 월 결산 `summary` | 약 0.5초 | 1MB 미만 |
+| 추가 `add` | 약 0.5초 | 1MB 미만 |
+| 수정 `update` | 약 1.3초 | 1MB 미만 |
+| 검색 10건 제한 `search --limit 10` | 약 0.6초 | 1MB 미만 |
+| 검색 제한 없음 `search` (10만 건 모두 해당) | 약 2.0초 | **약 168MB** |
+
+### 느려지는 이유와 개선안
+
+아래 개선안은 **아직 적용하지 않은 제안**입니다.
+
+| 병목(느린 곳) | 이유 | 개선안 | 주의할 점 |
+| --- | --- | --- | --- |
+| 제한 없는 검색 | 최신순 정렬을 위해 결과를 모두 메모리에 모음 | 기본 출력 건수를 정하고 나눠 보기(페이지) | 지금도 `--limit`으로 줄일 수 있음 |
+| 목록 보기 | 최신 목록과 총 잔액을 위해 파일을 **두 번** 읽음 | 한 번 읽으면서 둘 다 계산 | 코드가 조금 복잡해짐 |
+| 추가 | 번호가 겹치지 않는지 확인하려고 전체를 읽음 | `meta.json`의 번호만 사용 | 파일을 손으로 고치면 번호가 겹칠 수 있음 |
+| 수정, 삭제 | 한 건을 바꿔도 전체를 다시 씀 | 월별로 파일 나누기 | 날짜를 바꾸면 파일 사이를 옮겨야 함 |
+| 결산 | 다른 달 거래까지 읽음 | 월별 파일 또는 월별 합계 저장 | 합계와 원본이 어긋나지 않게 관리 필요 |
+
+더 커지면 Python에 기본으로 들어 있는 **SQLite**(파일형 데이터베이스)를 쓰는 방법이 있습니다.
+필요한 부분만 찾아 읽고 고칠 수 있지만, 이번 과제는 JSONL 또는 CSV가 조건이라 쓰지 않았습니다.
+
+---
+
+## ✅ 백업과 복구
+
+- `python3 -m budget_app backup`을 실행하면 `data/backups/backup_날짜_시간.zip`이 생깁니다.
+- 복구할 때는 압축을 `data` 폴더에 풀어 덮어씁니다.
+- 덮어쓰기 전에 현재 상태를 한 번 더 백업해 두세요.
+
+> ⚠ 두 터미널에서 동시에 저장하는 상황은 지원하지 않습니다.
+> 반복 거래는 `recurring apply`를 실행해야 생기며, 같은 규칙은 한 달에 한 번만 만들어집니다.
+> 생성된 거래를 지우고 다시 실행하면 다시 생깁니다.
+
+---
+
+## 🧪 테스트
 
 ```bash
-python -m unittest -v
+python3 -m unittest -v
+```
+
 ```
